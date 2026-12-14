@@ -162,7 +162,11 @@
 
         /* 아주 낮은 화면(구형 소형폰·가로 모드)에서는 세로 여백을 더 조여 스크롤이 생기지 않게 함 */
         @media (max-width: 768px) and (max-height: 640px) {
-            .timeline-container { padding: 20px 20px 22px 20px; }
+            .timeline-container { padding: 18px 20px 20px 20px; }
+            .node-label { font-size: 9px; padding: 2px 5px; line-height: 1.05; }
+            .node-time { font-size: 7.5px; }
+            .stop-node:nth-child(odd) .node-label { top: 9px; }
+            .stop-node:nth-child(even) .node-label { bottom: 9px; }
             .footer-info { font-size: 9px; padding: 4px 10px; margin-bottom: 3px; line-height: 1.25; }
             .footer-copyright { font-size: 8px; }
         }
