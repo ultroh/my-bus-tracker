@@ -27,7 +27,8 @@
         #ptr-indicator { position: fixed; top: -40px; left: 50%; transform: translate(-50%, 0); background: white; color: var(--primary-color); padding: 6px 14px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px; z-index: 9999; opacity: 0; pointer-events: none; transition: transform 0.3s ease, opacity 0.3s ease; }
 
         header { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%); color: white; padding: 24px 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 12px; flex-wrap: nowrap; overflow: hidden; }
-        header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; }
+        header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity 0.15s ease; }
+        header h1:active { opacity: 0.6; }
         .system-status { flex-shrink: 0; }
         .status-badge { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
         
@@ -114,7 +115,7 @@
 
     <div class="app-container">
         <header>
-            <h1>통근버스 어딨지?</h1>
+            <h1 id="app-title" class="app-title" onclick="refreshNow('새로고침 중...')" title="눌러서 새로고침">통근버스 어딨지?</h1>
             <div class="system-status">
                 <span class="status-badge" id="live-indicator"><i class="fa-solid fa-satellite-dish fa-beat"></i> 라이브</span>
             </div>
@@ -198,37 +199,90 @@
     </div>
 
     <script>
-        let touchStartY = 0; let ptrCurrentY = 0; let isPulling = false;
+        let touchStartY = 0; let ptrCurrentY = 0; let isPulling = false; let isPulledEnough = false;
         const ptrIndicator = document.getElementById('ptr-indicator');
         const ptrText = document.getElementById('ptr-text');
         const ptrIcon = document.getElementById('ptr-icon');
         const threshold = 50;
+        // 아이폰 사파리/PWA 바운스에서는 window.scrollY가 음수가 되므로 scrollTop까지 함께 확인
+        const isAtTop = () => (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
+
+        function resetPtrIndicator() {
+            isPulledEnough = false;
+            ptrIndicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+            ptrIndicator.style.transform = 'translate(-50%, 0)';
+            ptrIndicator.style.opacity = 0;
+            ptrIcon.className = 'fa-solid fa-arrow-down';
+            ptrText.innerText = '당겨서 새로고침';
+        }
+
+        // 제목(h1) 탭 또는 당겨서 새로고침에서 공통으로 쓰는 새로고침 실행
+        function refreshNow(message) {
+            isPulledEnough = false; isPulling = false;
+            ptrIndicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+            ptrIndicator.style.transform = 'translate(-50%, ' + threshold + 'px)';
+            ptrIndicator.style.opacity = 1;
+            ptrIcon.className = 'fa-solid fa-circle-notch fa-spin';
+            ptrText.innerText = message || '새로고침 중...';
+            setTimeout(() => { window.location.reload(); }, 350);
+        }
 
         document.addEventListener('touchstart', (e) => {
-            if (window.scrollY === 0) { touchStartY = e.touches[0].clientY; isPulling = true; ptrIndicator.style.transition = 'none'; }
+            if (!isAtTop()) return;
+            touchStartY = e.touches[0].clientY;
+            ptrCurrentY = touchStartY;
+            isPulling = true;
+            isPulledEnough = false;
+            ptrIndicator.style.transition = 'none';
         }, { passive: true });
+
         document.addEventListener('touchmove', (e) => {
             if (!isPulling) return;
+            if (!isAtTop()) { isPulling = false; resetPtrIndicator(); return; }
             ptrCurrentY = e.touches[0].clientY;
             let pullDistance = ptrCurrentY - touchStartY;
-            if (pullDistance > 0 && window.scrollY === 0) {
-                let visualDistance = Math.min(pullDistance * 0.4, threshold + 15);
-                ptrIndicator.style.transform = `translate(-50%, ${visualDistance}px)`;
-                ptrIndicator.style.opacity = Math.min(pullDistance / threshold, 1);
-                if (visualDistance >= threshold) { ptrIcon.className = "fa-solid fa-arrow-rotate-right fa-spin"; ptrText.innerText = "업데이트"; }
-                else { ptrIcon.className = "fa-solid fa-arrow-down"; ptrText.innerText = "당겨서 새로고침"; }
+            if (pullDistance <= 0) {
+                isPulledEnough = false;
+                ptrIndicator.style.transform = 'translate(-50%, 0)';
+                ptrIndicator.style.opacity = 0;
+                return;
+            }
+            let visualDistance = Math.min(pullDistance * 0.4, threshold + 15);
+            ptrIndicator.style.transform = `translate(-50%, ${visualDistance}px)`;
+            ptrIndicator.style.opacity = Math.min(pullDistance / threshold, 1);
+            // touchmove에서 threshold를 실제로 넘겼을 때만 플래그를 세운다 (touchend에서 재계산하지 않음)
+            if (visualDistance >= threshold) {
+                isPulledEnough = true;
+                ptrIcon.className = 'fa-solid fa-arrow-rotate-right fa-spin';
+                ptrText.innerText = '놓아서 새로고침';
+            } else {
+                isPulledEnough = false;
+                ptrIcon.className = 'fa-solid fa-arrow-down';
+                ptrText.innerText = '당겨서 새로고침';
             }
         }, { passive: true });
-        document.addEventListener('touchend', (e) => {
+
+        document.addEventListener('touchend', () => {
             if (!isPulling) return;
             isPulling = false;
-            let pullDistance = ptrCurrentY - touchStartY;
-            let visualDistance = Math.min(pullDistance * 0.4, threshold + 15);
-            ptrIndicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
-            if (visualDistance >= threshold) {
-                ptrIcon.className = "fa-solid fa-circle-notch fa-spin"; ptrText.innerText = "업데이트 중...";
+            if (isPulledEnough) {
+                ptrIcon.className = 'fa-solid fa-circle-notch fa-spin';
+                ptrText.innerText = '업데이트 중...';
+                ptrIndicator.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+                ptrIndicator.style.transform = `translate(-50%, ${threshold}px)`;
+                ptrIndicator.style.opacity = 1;
+                isPulledEnough = false;
                 setTimeout(() => { window.location.reload(); }, 400);
-            } else { ptrIndicator.style.transform = `translate(-50%, 0)`; ptrIndicator.style.opacity = 0; }
+            } else {
+                resetPtrIndicator();
+            }
+            touchStartY = 0; ptrCurrentY = 0;
+        });
+
+        document.addEventListener('touchcancel', () => {
+            if (!isPulling && !isPulledEnough) return;
+            isPulling = false;
+            resetPtrIndicator();
             touchStartY = 0; ptrCurrentY = 0;
         });
 
