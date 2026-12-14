@@ -100,10 +100,66 @@
         .footer-copyright { color: var(--text-muted); font-size: 9px; }
         
         @media (max-width: 768px) { 
-            header { padding: 20px 16px; margin-bottom: 12px; }
-            header h1 { font-size: 18px; }
-            .bus-card { padding: 12px; }
-            .timeline-container { min-width: 500px; padding: 35px 20px 40px 20px; }
+            :root { --page-pad: clamp(5px, 1.4dvh, 8px); }
+
+            /* 화면 높이에 맞춰 전체가 한 화면에 꽉 차도록 세로 flex 구성 */
+            body { padding: var(--page-pad); }
+            .app-container {
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh; /* dvh 미지원 브라우저 폴백 */
+                min-height: calc(100dvh - (var(--page-pad) * 2));
+            }
+
+            header { padding: clamp(9px, 2dvh, 20px) 16px; margin-bottom: clamp(5px, 1.3dvh, 12px); flex-shrink: 0; }
+            header h1 { font-size: clamp(16px, 4.6vw, 18px); }
+
+            main {
+                flex: 1 1 auto;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                gap: clamp(5px, 1.4dvh, 12px);
+                min-height: 0;
+            }
+
+            .control-panel { padding: clamp(7px, 1.5dvh, 12px) 12px; margin-bottom: 0; flex-shrink: 0; }
+            .mode-selector { gap: clamp(4px, 1dvh, 6px); margin-bottom: clamp(4px, 1.1dvh, 8px); }
+            .mode-btn { padding: clamp(5px, 1.3dvh, 8px) 4px; font-size: clamp(11px, 3.3vw, 12px); }
+            .time-simulator { padding: clamp(5px, 1.1dvh, 8px) 12px; }
+
+            .tracking-monitor {
+                flex: 1 1 auto;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-evenly;
+                gap: clamp(5px, 1.6dvh, 14px);
+                min-height: 0;
+            }
+
+            .bus-card {
+                flex: 1 1 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: clamp(8px, 1.8dvh, 12px);
+                min-height: 0;
+            }
+            .card-header { padding-bottom: clamp(5px, 1.1dvh, 8px); }
+
+            .timeline-container {
+                min-width: 500px;
+                padding: clamp(22px, 4.4dvh, 40px) 20px clamp(24px, 5dvh, 46px) 20px;
+            }
+
+            footer { margin-top: clamp(5px, 1.3dvh, 12px); padding: clamp(4px, 1.2dvh, 10px) 8px; flex-shrink: 0; }
+            .footer-info { margin-bottom: clamp(3px, 0.9dvh, 8px); padding: clamp(5px, 1.1dvh, 8px) 12px; font-size: clamp(9px, 2.5vw, 10px); }
+        }
+
+        /* 아주 낮은 화면(구형 소형폰·가로 모드)에서는 세로 여백을 더 조여 스크롤이 생기지 않게 함 */
+        @media (max-width: 768px) and (max-height: 640px) {
+            .timeline-container { padding: 20px 20px 22px 20px; }
+            .footer-info { max-height: 46px; overflow: hidden; }
         }
     </style>
 </head>
