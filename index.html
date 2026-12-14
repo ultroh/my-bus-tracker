@@ -289,8 +289,11 @@
 
             const startH = config[currentMode].startHour; const startM = config[currentMode].startMinute;
             const elapsedMinutes = (currentH * 60 + currentM) - (startH * 60 + startM);
+            const bus1Last = config[currentMode].routes.bus1[config[currentMode].routes.bus1.length - 1].time;
+            const bus2Last = config[currentMode].routes.bus2[config[currentMode].routes.bus2.length - 1].time;
+            const maxStopTime = Math.max(bus1Last, bus2Last);
             const slider = document.getElementById('timeSlider');
-            if (elapsedMinutes < 0) slider.value = 0;
+            if (elapsedMinutes < 0 || elapsedMinutes >= maxStopTime + 10) slider.value = 0;
             else if (elapsedMinutes > config[currentMode].maxSlider) slider.value = config[currentMode].maxSlider;
             else slider.value = elapsedMinutes;
 
