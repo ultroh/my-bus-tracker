@@ -553,6 +553,9 @@
         // 🔥 초기 부팅 시 저장소에서 불러오기 로직 탑재
         window.onload = function() { 
             loadAlarmsFromStorage();
+            // 출근 모드로 처음 열면 모드 변경이 없어 정류장이 그려지지 않던 문제 방지(초기 1회 렌더 보장)
+            drawTimelineNodes(config[currentMode].routes.bus1, 'stops1');
+            drawTimelineNodes(config[currentMode].routes.bus2, 'stops2');
             syncRealTime(); 
         };
     </script>
